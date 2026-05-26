@@ -8,6 +8,12 @@
         /* ================= 全局重置与设计变量 ================= */
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
         
+        /* 彻底锁定底层页面，禁止全局滑动 */
+        html, body {
+            height: 100%; width: 100%;
+            overflow: hidden; 
+        }
+
         :root {
             --primary: #6b5aed;
             --primary-grad: linear-gradient(135deg, #8176ff 0%, #5648ed 100%);
@@ -19,7 +25,7 @@
             
             --glass-surface: linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.3) 100%);
             --glass-border: 1px solid rgba(255, 255, 255, 0.5);
-            --glass-edge-light: 1.5px solid rgba(255, 255, 255, 1); 
+            --glass-edge-light: 1.5px solid rgba(255, 255, 255, 1);
             
             --btn-shadow: 
                 0 8px 16px -4px rgba(0, 0, 0, 0.08), 
@@ -36,183 +42,154 @@
             --text-sub: #718096;
         }
 
-        /* 💡 修复点 1：移除危险的 align-items: center，防止小屏幕手机顶部被“斩首”裁切无法滑动 */
         body {
-            background-color: #dbe4ef; color: var(--text-main);
-            display: flex; justify-content: center; align-items: flex-start;
-            min-height: 100vh; padding: max(3vh, 16px) 16px; 
-            position: relative; overflow-x: hidden;
+            background-color: #dbe4ef;
+            color: var(--text-main);
+            display: flex; justify-content: center; align-items: center;
+            padding: 12px; 
+            position: relative; 
         }
 
-        /* 💡 修复点 2：将消耗极大的模糊改为原生径向渐变，杜绝手机端 GPU 满载导致像死机一样卡顿 */
         .ambient-orbs { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: -1; overflow: hidden; }
-        .orb { position: absolute; border-radius: 50%; }
-        .orb-1 { top: -20%; left: -20%; width: 500px; height: 500px; background: radial-gradient(circle, rgba(129,118,255,0.4) 0%, rgba(129,118,255,0) 70%); }
-        .orb-2 { bottom: -20%; right: -20%; width: 500px; height: 500px; background: radial-gradient(circle, rgba(60,202,181,0.4) 0%, rgba(60,202,181,0) 70%); }
-        .orb-3 { top: 30%; left: 30%; width: 400px; height: 400px; background: radial-gradient(circle, rgba(255,182,193,0.3) 0%, rgba(255,182,193,0) 70%); }
+        .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.6; }
+        .orb-1 { top: -10%; left: -10%; width: 450px; height: 450px; background: #8176ff; }
+        .orb-2 { bottom: -10%; right: -10%; width: 450px; height: 450px; background: #3ccab5; }
+        .orb-3 { top: 40%; left: 50%; width: 350px; height: 350px; background: rgba(255, 182, 193, 0.4); }
 
-        /* ================= 核心：整块加厚的亚克力主板 ================= */
+        /* ================= 核心面板：高度自适应且限制最大高度 ================= */
         .app-container {
-            width: 100%; max-width: 440px; margin: auto 0; /* 自动居中且允许滑动 */
-            min-height: calc(100vh - 40px);
+            width: 100%; max-width: 440px; 
+            height: auto; max-height: 100%; /* 去掉之前的 min-height，让其自适应内容长度 */
             background: linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.1) 100%);
-            backdrop-filter: blur(30px) saturate(130%); -webkit-backdrop-filter: blur(30px) saturate(130%);
-            border-radius: 40px; padding: 28px 24px; position: relative; z-index: 1;
-            
+            backdrop-filter: blur(40px) saturate(130%); -webkit-backdrop-filter: blur(40px) saturate(130%);
+            border-radius: 36px; padding: 22px 16px; /* 整体缩减内边距 */
+            position: relative; z-index: 1;
             border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
             box-shadow: 0 40px 80px -10px rgba(0, 0, 0, 0.15), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-            display: flex; flex-direction: column; 
-            /* ⚠️ 移除了 overflow: hidden 以防止 iOS 渲染崩溃 */
+            display: flex; flex-direction: column; overflow: hidden;
         }
-        @media (min-width: 500px) { .app-container { min-height: 750px; } }
 
-        /* 💡 修复点 3：亚克力高光反光剥离为独立层，完美绕开 iOS Safari 点击穿透失效 Bug */
-        .glass-glare { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 0; }
-        .glass-glare::before {
+        .app-container::before {
             content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
-            background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.4) 45%, rgba(255, 255, 255, 0.05) 50%, transparent 55%);
+            background: linear-gradient(
+                115deg, transparent 35%, rgba(255, 255, 255, 0.4) 45%, 
+                rgba(255, 255, 255, 0.05) 50%, transparent 55%
+            );
+            pointer-events: none; z-index: 0;
         }
-        .app-container > *:not(.glass-glare) { position: relative; z-index: 1; }
+        .app-container > * { position: relative; z-index: 1; }
 
-        /* ================= 汇率信息区 (向下凹陷) ================= */
+        /* ================= 顶部卡片细节调整 ================= */
         .rate-card {
-            background: rgba(255, 255, 255, 0.2); border-radius: 28px; padding: 20px; margin-bottom: 24px;
+            background: rgba(255, 255, 255, 0.2); border-radius: 24px; padding: 16px; margin-bottom: 20px;
             border-top: 1px solid rgba(0, 0, 0, 0.04); border-left: 1px solid rgba(0, 0, 0, 0.04);
             border-bottom: 1px solid rgba(255, 255, 255, 0.6); border-right: 1px solid rgba(255, 255, 255, 0.6);
             box-shadow: inset 2px 3px 8px rgba(0, 0, 0, 0.04);
         }
-        .rate-current-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-        .rate-input-group { display: flex; align-items: center; gap: 10px; }
-        .rate-input-group label { font-size: 15px; font-weight: 800; text-shadow: 0 1px 1px #fff; }
+        .rate-current-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .rate-input-group { display: flex; align-items: center; gap: 8px; }
+        .rate-input-group label { font-size: 14px; font-weight: 800; text-shadow: 0 1px 1px #fff; white-space: nowrap; }
 
         .rate-input-group input {
-            width: 110px; height: 44px;
+            width: 90px; height: 40px; /* 稍微缩短输入框腾出空间 */
             background: rgba(255, 255, 255, 0.35); border: 1px solid rgba(255, 255, 255, 0.5);
             border-top: 1px solid rgba(0, 0, 0, 0.08); border-left: 1px solid rgba(0, 0, 0, 0.08);
-            border-radius: 22px; font-size: 18px; font-weight: 900; color: var(--primary);
+            border-radius: 20px; font-size: 17px; font-weight: 900; color: var(--primary);
             text-align: center; outline: none; transition: 0.2s;
             box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.08), inset -3px -3px 6px rgba(255, 255, 255, 0.9), 0 1px 1px rgba(255, 255, 255, 0.8);
         }
-        .rate-input-group input:focus {
-            background: rgba(255, 255, 255, 0.7); box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.05), inset -2px -2px 4px rgba(255, 255, 255, 1), 0 0 0 3px rgba(59, 194, 173, 0.3);
-        }
 
         .btn-history {
-            height: 40px; padding: 0 20px; background: var(--secondary-grad);
-            border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 20px; font-size: 14px; color: #fff; cursor: pointer; font-weight: 800; 
-            text-shadow: 0 1px 2px rgba(0,0,0,0.15); transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 38px; padding: 0 16px;
+            white-space: nowrap; /* 强制不换行 */
+            background: var(--secondary-grad); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 19px; 
+            font-size: 14px; color: #fff; cursor: pointer; font-weight: 800; 
+            text-shadow: 0 1px 2px rgba(0,0,0,0.15); transition: 0.2s;
             box-shadow: var(--secondary-glow), inset 2px 3px 5px rgba(255, 255, 255, 0.5), inset -2px -3px 5px rgba(0, 0, 0, 0.15);
         }
-        .btn-history:active { transform: translateY(3px) scale(0.96); box-shadow: 0 4px 8px -2px rgba(75, 196, 180, 0.5), inset 3px 4px 8px rgba(0, 0, 0, 0.15); }
+        .btn-history:active { transform: translateY(2px) scale(0.96); box-shadow: inset 3px 4px 8px rgba(0, 0, 0, 0.15); }
 
-        .rate-quick-row { display: flex; align-items: center; gap: 10px; border-top: 1px solid rgba(255, 255, 255, 0.5); padding-top: 16px; }
-        .quick-label { font-size: 13px; color: var(--text-sub); font-weight: 700; white-space: nowrap; text-shadow: 0 1px 1px #fff; }
+        .rate-quick-row { display: flex; align-items: center; gap: 8px; border-top: 1px solid rgba(255, 255, 255, 0.5); padding-top: 12px; }
+        .quick-label { font-size: 13px; color: var(--text-sub); font-weight: 700; white-space: nowrap; }
 
         .quick-btn, .btn-setting {
-            flex: 1; height: 38px; background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
-            border-radius: 19px; font-size: 14px; font-weight: 800; color: var(--text-main); text-shadow: 0 1px 1px #fff; cursor: pointer; transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: var(--btn-shadow);
+            flex: 1; height: 36px; padding: 0 4px;
+            white-space: nowrap; /* 强制不换行 */
+            background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
+            border-radius: 18px; font-size: 13px; font-weight: 800; color: var(--text-main); text-shadow: 0 1px 1px #fff; cursor: pointer; 
+            box-shadow: var(--btn-shadow); transition: 0.2s;
         }
-        .btn-setting { background: linear-gradient(135deg, rgba(107, 90, 237, 0.15) 0%, rgba(107, 90, 237, 0.02) 100%); color: var(--primary); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-        .quick-btn:active, .btn-setting:active { transform: translateY(3px) scale(0.96); box-shadow: var(--btn-shadow-active); background: rgba(255, 255, 255, 0.5); }
+        .btn-setting { background: linear-gradient(135deg, rgba(107, 90, 237, 0.15) 0%, rgba(107, 90, 237, 0.02) 100%); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; }
+        .quick-btn:active, .btn-setting:active { transform: translateY(2px) scale(0.96); box-shadow: var(--btn-shadow-active); }
 
         /* ================= 金额显示区 ================= */
-        .display-row { display: flex; gap: 16px; margin-bottom: 24px; }
+        .display-row { display: flex; gap: 14px; margin-bottom: 20px; }
         .currency-box {
             flex: 1; background: linear-gradient(135deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.2) 100%);
             border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
-            border-radius: 28px; padding: 22px 12px; text-align: center; cursor: pointer; transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: var(--btn-shadow);
+            border-radius: 24px; padding: 18px 8px; text-align: center; cursor: pointer; transition: 0.3s;
+            box-shadow: var(--btn-shadow);
         }
-        .currency-box.active {
-            background: rgba(255, 255, 255, 0.95); border-color: #fff; transform: translateY(-5px);
-            box-shadow: var(--primary-glow), inset 2px 2px 5px #fff, inset -2px -2px 5px rgba(0, 0, 0, 0.03);
-        }
-        .currency-btn { display: inline-block; font-size: 14px; font-weight: 800; margin-bottom: 12px; color: var(--text-sub); text-shadow: 0 1px 1px #fff; pointer-events: none; }
+        .currency-box.active { background: rgba(255, 255, 255, 0.95); border-color: #fff; transform: translateY(-4px); box-shadow: var(--primary-glow), inset 2px 2px 5px #fff, inset -2px -2px 5px rgba(0, 0, 0, 0.03); }
+        .currency-btn { display: inline-block; font-size: 13px; font-weight: 800; margin-bottom: 8px; color: var(--text-sub); text-shadow: 0 1px 1px #fff; }
         .currency-box.active .currency-btn { color: var(--primary); text-shadow: none; }
-        .currency-amount { font-size: 28px; font-weight: 900; word-break: break-all; color: var(--text-main); text-shadow: 0 1px 2px rgba(255,255,255,0.8); }
+        
+        /* 缩小字体大小，防止小数点换行折断 */
+        .currency-amount { font-size: 24px; font-weight: 900; word-break: break-all; color: var(--text-main); text-shadow: 0 1px 2px rgba(255,255,255,0.8); }
         .currency-box.active .currency-amount { color: var(--primary); text-shadow: none; }
 
-        /* ================= 定制九宫格键盘 ================= */
-        .numpad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: auto; padding-bottom: 5px;}
+        /* ================= 缩小后的紧凑键盘 ================= */
+        .numpad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: auto; }
         .numpad button {
-            height: 68px; background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
-            border-radius: 22px; font-size: 24px; font-weight: 800; color: var(--text-main); text-shadow: 0 1px 1px #fff;
-            cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: var(--btn-shadow); 
+            height: 58px; /* 从68px降到58px，腾出纵向空间 */
+            background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
+            border-radius: 20px; font-size: 22px; font-weight: 800; color: var(--text-main); text-shadow: 0 1px 1px #fff;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s; box-shadow: var(--btn-shadow); 
         }
-        .numpad button:active { transform: translateY(4px) scale(0.94); box-shadow: var(--btn-shadow-active); background: rgba(255, 255, 255, 0.6); }
-        .numpad button.action { font-size: 16px; color: var(--text-sub); background: linear-gradient(135deg, rgba(255,255,255,0.6), rgba(255,255,255,0.2)); }
+        .numpad button:active { transform: translateY(3px) scale(0.94); box-shadow: var(--btn-shadow-active); background: rgba(255, 255, 255, 0.6); }
+        .numpad button.action { font-size: 15px; color: var(--text-sub); background: linear-gradient(135deg, rgba(255,255,255,0.6), rgba(255,255,255,0.2)); }
         .numpad > div { background: transparent !important; border: none !important; box-shadow: none !important; pointer-events: none; }
 
         .numpad button.save {
-            background: var(--primary-grad); color: #fff; font-size: 18px; border: 1px solid rgba(255, 255, 255, 0.4); 
-            text-shadow: 0 1px 2px rgba(0,0,0,0.2); box-shadow: var(--primary-glow), inset 2px 3px 5px rgba(255, 255, 255, 0.5), inset -2px -3px 5px rgba(0, 0, 0, 0.2);
+            background: var(--primary-grad); color: #fff; font-size: 16px; border: 1px solid rgba(255, 255, 255, 0.4); text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            box-shadow: var(--primary-glow), inset 2px 3px 5px rgba(255, 255, 255, 0.5), inset -2px -3px 5px rgba(0, 0, 0, 0.2);
         }
         .numpad button.save:active { background: #5648ed; box-shadow: 0 6px 12px -2px rgba(86, 72, 237, 0.5), inset 3px 4px 8px rgba(0, 0, 0, 0.3); }
 
-        /* ================= 历史记录页面 ================= */
-        #historyPage { display: none; flex-direction: column; flex: 1; height: 100%; }
+        /* ================= 历史记录滚动自适应 ================= */
+        #historyPage { display: none; flex-direction: column; flex: 1; height: 100%; max-height: 100%; }
         
-        .back-btn {
-            margin-bottom: 24px; padding: 12px 24px; align-self: flex-start;
-            background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
-            border-radius: 20px; font-size: 15px; font-weight: 800; color: var(--text-main); text-shadow: 0 1px 1px #fff;
-            cursor: pointer; box-shadow: var(--btn-shadow); transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .back-btn:active { transform: translateY(3px) scale(0.95); box-shadow: var(--btn-shadow-active); background: rgba(255, 255, 255, 0.6); }
+        .back-btn { margin-bottom: 20px; padding: 10px 20px; align-self: flex-start; background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light); border-radius: 18px; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: var(--btn-shadow); }
+        
+        .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .history-header h3 { font-size: 20px; font-weight: 800; color: var(--text-main); margin: 0; }
 
-        .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .history-header h3 { font-size: 22px; font-weight: 800; color: var(--text-main); margin: 0; text-shadow: 0 1px 2px #fff; }
+        .wan-toggle-btn { height: 36px; padding: 0 16px; background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light); border-radius: 18px; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: var(--btn-shadow); }
+        .wan-toggle-btn.active { background: var(--primary-grad) !important; color: white !important; border: none !important; box-shadow: var(--primary-glow) !important; }
 
-        .wan-toggle-btn {
-            height: 40px; padding: 0 18px; background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
-            border-radius: 20px; font-size: 13px; font-weight: 800; color: var(--text-main); cursor: pointer; transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: var(--btn-shadow); text-shadow: 0 1px 1px #fff;
-        }
-        .wan-toggle-btn.active {
-            background: var(--primary-grad) !important; color: white !important; border: none !important; text-shadow: 0 1px 2px rgba(0,0,0,0.2);
-            box-shadow: var(--primary-glow), inset 2px 3px 5px rgba(255, 255, 255, 0.4), inset -2px -3px 5px rgba(0, 0, 0, 0.2) !important;
-        }
-        .wan-toggle-btn:active { transform: translateY(3px) scale(0.95); box-shadow: var(--btn-shadow-active); }
-
-        .history-list { list-style: none; margin-bottom: 24px; max-height: 55vh; overflow-y: auto; padding-right: 8px; flex: 1; }
-        .history-list::-webkit-scrollbar { width: 6px; }
+        .history-list { list-style: none; margin-bottom: 20px; flex: 1; overflow-y: auto; padding-right: 6px; }
+        .history-list::-webkit-scrollbar { width: 5px; }
         .history-list::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 5px; }
 
-        .history-item {
-            background: rgba(255, 255, 255, 0.4); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
-            border-radius: 24px; padding: 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 8px 16px rgba(0,0,0,0.03), inset 2px 3px 5px rgba(255,255,255,0.8);
-        }
+        .history-item { background: rgba(255, 255, 255, 0.4); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light); border-radius: 20px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 2px 3px 5px rgba(255,255,255,0.8); }
         .item-content { flex: 1; }
-        .item-line { display: flex; align-items: center; margin-bottom: 6px; font-size: 14px; }
-        .line-label { width: 80px; color: var(--text-sub); font-weight: 700; display: inline-block; font-size: 13px; text-shadow: 0 1px 1px #fff; }
-        .line-val { font-size: 16px; font-weight: 900; color: var(--text-main); text-shadow: 0 1px 1px #fff; }
+        .item-line { display: flex; align-items: center; margin-bottom: 4px; font-size: 13px; }
+        .line-label { width: 70px; color: var(--text-sub); font-weight: 700; }
+        .line-val { font-size: 15px; font-weight: 900; color: var(--text-main); }
 
-        .item-actions { display: flex; flex-direction: column; gap: 10px; margin-left: 12px; }
-        .action-btn {
-            padding: 8px 0; width: 64px; background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light);
-            border-radius: 16px; font-size: 13px; font-weight: 800; cursor: pointer; text-shadow: 0 1px 1px #fff; box-shadow: var(--btn-shadow); transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .action-btn:active { transform: translateY(3px) scale(0.92); box-shadow: var(--btn-shadow-active); background: rgba(255,255,255,0.6); }
-        .btn-copy { color: var(--text-main); }
+        .item-actions { display: flex; flex-direction: column; gap: 8px; margin-left: 10px; }
+        .action-btn { padding: 6px 0; width: 56px; background: var(--glass-surface); border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light); border-radius: 14px; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: var(--btn-shadow); }
         .btn-del { color: #e11d48; }
 
-        .export-btn, .clear-btn { width: 100%; height: 56px; border-radius: 28px; font-size: 16px; cursor: pointer; margin-bottom: 16px; font-weight: 800; transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; justify-content: center; }
-        
-        .export-btn {
-            background: var(--secondary-grad); color: #fff; border: 1px solid rgba(255, 255, 255, 0.4); text-shadow: 0 1px 2px rgba(0,0,0,0.15);
-            box-shadow: var(--secondary-glow), inset 2px 3px 5px rgba(255, 255, 255, 0.5), inset -2px -3px 5px rgba(0, 0, 0, 0.15);
-        }
-        .export-btn:active { transform: translateY(3px) scale(0.98); box-shadow: 0 4px 8px -2px rgba(75, 196, 180, 0.5), inset 3px 4px 8px rgba(0, 0, 0, 0.15); }
+        .export-btn, .clear-btn { width: 100%; height: 48px; border-radius: 24px; font-size: 15px; cursor: pointer; margin-bottom: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+        .export-btn { background: var(--secondary-grad); color: #fff; border: 1px solid rgba(255, 255, 255, 0.4); box-shadow: var(--secondary-glow), inset 2px 3px 5px rgba(255, 255, 255, 0.5); }
+        .clear-btn { background: var(--glass-surface); color: #e11d48; border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light); box-shadow: var(--btn-shadow); }
 
-        .clear-btn {
-            background: var(--glass-surface); color: #e11d48; border: var(--glass-border); border-top: var(--glass-edge-light); border-left: var(--glass-edge-light); text-shadow: 0 1px 1px #fff; box-shadow: var(--btn-shadow);
-        }
-        .clear-btn:active { transform: translateY(3px) scale(0.98); box-shadow: var(--btn-shadow-active); background: rgba(255,255,255,0.6); }
-
-        /* Toast 提示 */
         #toast {
             position: fixed; bottom: -80px; left: 50%; transform: translateX(-50%);
             background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
             border: 1px solid rgba(255, 255, 255, 0.5); border-top: 1.5px solid #fff; border-left: 1.5px solid #fff;
-            color: var(--primary); padding: 14px 32px; border-radius: 30px; font-size: 15px; font-weight: 800;
+            color: var(--primary); padding: 12px 28px; border-radius: 24px; font-size: 14px; font-weight: 800;
             transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); opacity: 0; pointer-events: none; z-index: 1000;
             box-shadow: 0 20px 40px rgba(0,0,0,0.1), inset 2px 3px 5px rgba(255, 255, 255, 1);
         }
@@ -228,8 +205,6 @@
 </div>
 
 <div class="app-container" id="calcPage">
-    <div class="glass-glare"></div>
-    
     <div class="rate-card">
         <div class="rate-current-row">
             <div class="rate-input-group">
@@ -271,9 +246,7 @@
         <button onclick="press('1')">1</button>
         <button onclick="press('2')">2</button>
         <button onclick="press('3')">3</button>
-        <div></div> 
-        
-        <button onclick="press('.')">.</button>
+        <div></div> <button onclick="press('.')">.</button>
         <button onclick="press('0')">0</button>
         <button onclick="press('0000')">0000</button>
         <button class="save" onclick="saveRecord()">保存</button>
@@ -281,14 +254,15 @@
 </div>
 
 <div class="app-container" id="historyPage">
-    <div class="glass-glare"></div>
-    
     <button class="back-btn" onclick="switchPage('calc')">⬅️ 返回</button>
+    
     <div class="history-header">
         <h3>📜 保存的计算</h3>
         <button id="wanToggleBtn" class="wan-toggle-btn" onclick="toggleWanUnit()">单位:万</button>
     </div>
+    
     <ul class="history-list" id="historyList"></ul>
+    
     <button class="export-btn" onclick="exportHistory()">📥 导出 Excel (.csv)</button>
     <button class="clear-btn" onclick="clearHistory()">🗑️ 清空记录</button>
 </div>
@@ -296,53 +270,42 @@
 <div id="toast">✨ 已应用</div>
 
 <script>
-    // 💡 核心修复 4：防弹级本地数据读取引擎！
-    // 很多人的网页放上去“死机点不动”，是因为之前旧版本的脏缓存导致 JSON 解析直接崩溃，挂死了整个 JavaScript。
-    // 现在用 try-catch 把它包起来，哪怕读到乱码也能安全重置，100% 成功启动不报错！
-    function safeJSONParse(key, defaultVal) {
-        try {
-            let val = localStorage.getItem(key);
-            return val ? JSON.parse(val) : defaultVal;
-        } catch (e) {
-            console.warn(`检测到损坏的本地缓存 [${key}]，已自动重置恢复。`);
-            localStorage.removeItem(key);
-            return defaultVal;
-        }
-    }
-
     let focus = 'rmb'; 
     let values = { rmb: '', hkd: '' };
-    
-    let historyData = safeJSONParse('currencyHistory', []);
-    if (!Array.isArray(historyData)) historyData = [];
-    
-    let quickRates = safeJSONParse('quickRates', ["0.920", "0.930"]);
-    if (!Array.isArray(quickRates) || quickRates.length < 2) quickRates = ["0.920", "0.930"];
+    let historyData = JSON.parse(localStorage.getItem('currencyHistory')) || [];
+    let quickRates = JSON.parse(localStorage.getItem('quickRates')) || ["0.920", "0.930"];
     
     let showWanSpacing = localStorage.getItem('showWanSpacing') === 'true';
 
+    const domRmb = document.getElementById('valRmb');
+    const domHkd = document.getElementById('valHkd');
+    const boxRmb = document.getElementById('boxRmb');
+    const boxHkd = document.getElementById('boxHkd');
+    const rateInput = document.getElementById('rateInput');
+    const btnQuick0 = document.getElementById('btnQuick0');
+    const btnQuick1 = document.getElementById('btnQuick1');
+    const wanToggleBtn = document.getElementById('wanToggleBtn');
+
     window.onload = function() {
-        const savedState = safeJSONParse('calcState', null);
-        if (savedState && savedState.values) {
-            // 强行转为字符串，切断历史未知类型导致的崩溃
-            values.rmb = String(savedState.values.rmb || '');
-            values.hkd = String(savedState.values.hkd || '');
-            document.getElementById('rateInput').value = savedState.rate || quickRates[0];
-            focus = (savedState.focus === 'hkd') ? 'hkd' : 'rmb';
+        const savedState = JSON.parse(localStorage.getItem('calcState'));
+        if (savedState) {
+            values = savedState.values || { rmb: '', hkd: '' };
+            rateInput.value = savedState.rate || quickRates[0];
+            focus = savedState.focus || 'rmb';
+            setFocus(focus);
+            updateDisplay();
         }
-        setFocus(focus);
-        updateDisplay();
         renderQuickRates();
         updateWanButtonUI();
     }
 
     function renderQuickRates() {
-        document.getElementById('btnQuick0').innerText = quickRates[0];
-        document.getElementById('btnQuick1').innerText = quickRates[1];
+        btnQuick0.innerText = quickRates[0];
+        btnQuick1.innerText = quickRates[1];
     }
 
     function applyQuickRate(index) {
-        document.getElementById('rateInput').value = quickRates[index];
+        rateInput.value = quickRates[index];
         calc();
         saveCurrentState();
         showToast("已切换汇率: " + quickRates[index]);
@@ -355,32 +318,28 @@
         let r2 = prompt("⚙️ 设置常用汇率 2:", quickRates[1]);
         if (r2 !== null && !isNaN(r2) && r2 > 0) quickRates[1] = parseFloat(r2).toFixed(3);
         
-        try { localStorage.setItem('quickRates', JSON.stringify(quickRates)); } catch(e){}
+        localStorage.setItem('quickRates', JSON.stringify(quickRates));
         renderQuickRates();
         showToast("快捷汇率已更新");
     }
 
     function saveCurrentState() {
-        try {
-            const state = { values: values, rate: document.getElementById('rateInput').value, focus: focus };
-            localStorage.setItem('calcState', JSON.stringify(state));
-        } catch(e){}
+        const state = { values: values, rate: rateInput.value, focus: focus };
+        localStorage.setItem('calcState', JSON.stringify(state));
     }
 
     function setFocus(target) {
         focus = target;
-        const bRmb = document.getElementById('boxRmb');
-        const bHkd = document.getElementById('boxHkd');
         if (target === 'rmb') {
-            bRmb.classList.add('active'); bHkd.classList.remove('active');
+            boxRmb.classList.add('active'); boxHkd.classList.remove('active');
         } else {
-            bHkd.classList.add('active'); bRmb.classList.remove('active');
+            boxHkd.classList.add('active'); boxRmb.classList.remove('active');
         }
         saveCurrentState();
     }
 
     function calc() {
-        let rate = parseFloat(document.getElementById('rateInput').value);
+        let rate = parseFloat(rateInput.value);
         if (isNaN(rate) || rate <= 0) return;
         if (focus === 'rmb') {
             if (values.rmb === '') values.hkd = '';
@@ -394,7 +353,7 @@
     }
 
     function press(val) {
-        let current = String(values[focus] || ''); // 再次确保安全
+        let current = values[focus];
         if (val === 'C') { values.rmb = ''; values.hkd = ''; } 
         else if (val === 'DEL') { values[focus] = current.slice(0, -1); } 
         else if (val === '.') {
@@ -405,8 +364,8 @@
     }
 
     function updateDisplay() {
-        document.getElementById('valRmb').innerText = values.rmb === '' ? '0' : values.rmb;
-        document.getElementById('valHkd').innerText = values.hkd === '' ? '0' : values.hkd;
+        domRmb.innerText = values.rmb === '' ? '0' : values.rmb;
+        domHkd.innerText = values.hkd === '' ? '0' : values.hkd;
     }
 
     function showToast(msg) {
@@ -425,31 +384,33 @@
         if (values.rmb === '' || values.hkd === '') return;
         const record = { 
             time: getFullTimeString(), 
-            rate: document.getElementById('rateInput').value, 
-            rmb: parseFloat(values.rmb || 0).toFixed(2), 
-            hkd: parseFloat(values.hkd || 0).toFixed(2) 
+            rate: rateInput.value, 
+            rmb: parseFloat(values.rmb).toFixed(2), 
+            hkd: parseFloat(values.hkd).toFixed(2) 
         };
         historyData.unshift(record); 
-        try { localStorage.setItem('currencyHistory', JSON.stringify(historyData)); } catch(e){}
+        localStorage.setItem('currencyHistory', JSON.stringify(historyData));
         showToast("✨ 计算已保存");
     }
 
     function toggleWanUnit() {
         showWanSpacing = !showWanSpacing;
-        try { localStorage.setItem('showWanSpacing', showWanSpacing); } catch(e){}
+        localStorage.setItem('showWanSpacing', showWanSpacing);
         updateWanButtonUI();
         renderHistory();
     }
 
     function updateWanButtonUI() {
-        const btn = document.getElementById('wanToggleBtn');
-        if (showWanSpacing) btn.classList.add('active');
-        else btn.classList.remove('active');
+        if (showWanSpacing) {
+            wanToggleBtn.classList.add('active');
+        } else {
+            wanToggleBtn.classList.remove('active');
+        }
     }
 
     function formatNumberWithWanSpace(numStr) {
-        let val = parseFloat(numStr || 0).toFixed(2);
-        if (isNaN(val) || !showWanSpacing) return val; 
+        let val = parseFloat(numStr).toFixed(2);
+        if (!showWanSpacing) return val; 
         
         let parts = val.split('.');
         let intPart = parts[0];
@@ -474,7 +435,7 @@
             li.className = 'history-item';
             li.innerHTML = `
                 <div class="item-content">
-                    <div style="color: var(--text-sub); font-size: 12px; margin-bottom: 8px; font-weight:700; text-shadow:0 1px 1px #fff;">🕒 ${item.time}</div>
+                    <div style="color: var(--text-sub); font-size: 12px; margin-bottom: 8px; font-weight:700;">🕒 ${item.time}</div>
                     <div class="item-line">
                         <span class="line-label">💱 汇率:</span>
                         <span class="line-val" style="color:var(--primary)">${item.rate}</span>
@@ -500,7 +461,7 @@
     function deleteRecord(index) {
         if(confirm("确定要删除这条记录吗？")) {
             historyData.splice(index, 1);
-            try { localStorage.setItem('currencyHistory', JSON.stringify(historyData)); } catch(e){}
+            localStorage.setItem('currencyHistory', JSON.stringify(historyData));
             renderHistory();
             showToast("🗑️ 已删除");
         }
@@ -530,11 +491,8 @@
             showToast("⚠️ 没有记录可导出");
             return;
         }
-        let csvContent = `\uFEFF时间,汇率,人民币,港币\n`;
-        historyData.forEach(item => { 
-            csvContent += `${item.time},${item.rate},${item.rmb},${item.hkd}\n`; 
-        });
-        
+        let csvContent = "\uFEFF时间,汇率,人民币,港币\n";
+        historyData.forEach(item => { csvContent += `${item.time},${item.rate},${item.rmb},${item.hkd}\n`; });
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -550,7 +508,7 @@
     function clearHistory() {
         if(confirm("⚠️ 警告：确定要清空所有记录吗？此操作不可恢复！")) {
             historyData = [];
-            try { localStorage.removeItem('currencyHistory'); } catch(e){}
+            localStorage.removeItem('currencyHistory');
             renderHistory();
             showToast("🗑️ 记录已清空");
         }
